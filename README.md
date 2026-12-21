@@ -21,9 +21,10 @@ compatibility.
 | **6.12** | Android 16 | `android16-6.12` |
 | **6.18** | Android 17 | `android17-6.18` |
 
-The optional `droid_lkm_misc.ko` is built for 5.15 through 6.12 (`devtmpfs`,
-`xt_addrtype`, and fake user namespaces for selected sandbox workloads;
-rootless containers are unsupported).
+The optional `droid_lkm_misc.ko` is built for 5.10 through 6.12
+(`xt_addrtype`, and fake user namespaces for selected sandbox workloads;
+rootless containers are unsupported). `devtmpfs` is included on 5.15 through
+6.12 but not on 5.10.
 
 With `CONFIG_PID_NS=n`, the `main` backend retains published PID namespaces
 until reboot because the kernel can still hold uncounted references. The

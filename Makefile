@@ -29,10 +29,10 @@ DLC_VENDOR_OBJS := src/compat/vendor/compat_main.o src/compat/vendor/ghost.o \
 droid_lkm_vendor-y := $(DLC_VENDOR_OBJS) $(DEPS_OBJS_ALL)
 
 # third ko in the same Kbuild: container scoped kernel features stock GKI leaves
-# out (devtmpfs, fake userns, xt_addrtype). it starts at 5.15: 5.10 predates the
-# ns_common refcount and the owner plumbing the user namespace work is built on,
-# and 6.18 devtmpfs VFS signatures still need porting
-MISC_OPT := $(strip $(if $(filter 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
+# out (fake userns, xt_addrtype, and devtmpfs on 5.15+). 5.10 carries the
+# userns/xt build; devtmpfs is gated off there, and 6.18 devtmpfs VFS
+# signatures still need porting
+MISC_OPT := $(strip $(if $(filter 5.10 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
 obj-$(MISC_OPT) += droid_lkm_misc.o
 DLM_OBJS := src/misc/misc_main.o \
 	src/misc/misc_ksym.o \
@@ -44,7 +44,7 @@ DLM_OBJS := src/misc/misc_main.o \
 	src/hook/ds_hook.o \
 	src/misc/xt/xt_reg.o \
 	src/misc/xt/xt_addrtype.o \
-	src/misc/devtmpfs/devtmpfs.o \
+	$(if $(filter 5.10,$(VENDOR_VER)),,src/misc/devtmpfs/devtmpfs.o) \
 	src/misc/userns/userns_core.o \
 	src/misc/userns/userns_map.o \
 	src/misc/userns/userns_cred.o \

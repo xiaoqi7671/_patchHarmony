@@ -5,6 +5,7 @@
 
 #include <linux/module.h>
 #include <linux/init.h>
+#include <linux/version.h>
 
 #include "core.h"
 #include "ds_hook.h"
@@ -14,7 +15,9 @@
 #include "misc_ksym.h"
 #include "misc_proc.h"
 #include "xt_reg.h"
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 #include "devtmpfs/devtmpfs.h"
+#endif
 #include "userns/userns.h"
 
 bool droid_lkm_misc_verbose;
@@ -32,7 +35,9 @@ static const struct hk_env droid_lkm_misc_hk_env = {
 
 static bool droid_lkm_misc_xt_enable = true;
 static bool droid_lkm_misc_userns_enable = true;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 static bool droid_lkm_misc_devtmpfs_enable = true;
+#endif
 
 module_param_named(verbose, droid_lkm_misc_verbose, bool, 0444);
 MODULE_PARM_DESC(verbose, "log symbol probes and every registered item");
@@ -43,8 +48,10 @@ MODULE_PARM_DESC(xt, "register the ported xt matches and targets");
 module_param_named(userns, droid_lkm_misc_userns_enable, bool, 0444);
 MODULE_PARM_DESC(userns, "offer the /proc/<pid>/ns/user entry and the fake user namespace");
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 module_param_named(devtmpfs, droid_lkm_misc_devtmpfs_enable, bool, 0444);
 MODULE_PARM_DESC(devtmpfs, "offer the devtmpfs filesystem the kernel was built without");
+#endif
 
 module_param_named(captrace, droid_lkm_userns_captrace_on, bool, 0444);
 MODULE_PARM_DESC(captrace, "log every capability decision refused for a container task");
@@ -52,6 +59,7 @@ MODULE_PARM_DESC(captrace, "log every capability decision refused for a containe
 static bool droid_lkm_misc_userns_up;
 static bool droid_lkm_misc_hk_up;
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 /*
  * write 1 to drop devtmpfs' internal mount, which is what keeps a module reference alive
  * and rmmod refused
@@ -72,6 +80,7 @@ static const struct kernel_param_ops droid_lkm_misc_release_ops = {
 
 module_param_cb(release, &droid_lkm_misc_release_ops, NULL, 0200);
 MODULE_PARM_DESC(release, "write 1 to drop the devtmpfs internal mount before unloading");
+#endif
 
 static int __init droid_lkm_misc_init(void)
 {
@@ -119,6 +128,7 @@ static int __init droid_lkm_misc_init(void)
 		droid_lkm_misc_report("xt", "off", "xt=0");
 	}
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 	if (droid_lkm_misc_devtmpfs_enable) {
 		ret = droid_lkm_misc_devtmpfs_init();
 		if (ret)
@@ -126,6 +136,9 @@ static int __init droid_lkm_misc_init(void)
 	} else {
 		droid_lkm_misc_report("devtmpfs", "off", "devtmpfs=0");
 	}
+#else
+	droid_lkm_misc_report("devtmpfs", "off", "not supported on 5.10");
+#endif
 
 	if (droid_lkm_misc_userns_enable) {
 		if (!trusted) {
@@ -160,7 +173,9 @@ static void __exit droid_lkm_misc_exit(void)
 		droid_lkm_userns_exit();
 		droid_lkm_misc_userns_up = false;
 	}
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 	droid_lkm_misc_devtmpfs_exit();
+#endif
 	droid_lkm_misc_xt_exit();
 	droid_lkm_misc_proc_exit();
 	if (droid_lkm_misc_hk_up) {

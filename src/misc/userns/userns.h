@@ -21,12 +21,15 @@ struct task_struct;
 struct cred;
 struct mnt_namespace;
 
-static inline refcount_t *droid_lkm_userns_ns_ref(struct ns_common *ns)
+static inline void droid_lkm_userns_ns_ref_init(struct ns_common *ns)
 {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
-	return &ns->__ns_ref;
+	refcount_set(&ns->__ns_ref, 1);
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+	refcount_set(&ns->count, 1);
 #else
-	return &ns->count;
+	/* 5.10 keeps user_namespace's own atomic_t count; fake namespaces are refcounted by droid_lkm_userns */
+	(void)ns;
 #endif
 }
 

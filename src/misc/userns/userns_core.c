@@ -215,7 +215,7 @@ __nocfi noinline struct droid_lkm_userns *droid_lkm_userns_create(struct droid_l
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
 	u->uns.ns.ns_type = CLONE_NEWUSER;
 #endif
-	refcount_set(droid_lkm_userns_ns_ref(&u->uns.ns), 1);
+	droid_lkm_userns_ns_ref_init(&u->uns.ns);
 	u->uns.ucounts = NULL;
 	/*
 	 * inc_ucount() walks ns->ucount_max[], which zero would turn into ENOSPC for every

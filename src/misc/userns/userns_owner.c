@@ -522,7 +522,7 @@ int droid_lkm_userns_owner_init(void)
 	droid_lkm_userns_dead_uns.owner = GLOBAL_ROOT_UID;
 	droid_lkm_userns_dead_uns.group = GLOBAL_ROOT_GID;
 	droid_lkm_userns_dead_uns.flags = USERNS_INIT_FLAGS;
-	refcount_set(droid_lkm_userns_ns_ref(&droid_lkm_userns_dead_uns.ns), 1);
+	droid_lkm_userns_ns_ref_init(&droid_lkm_userns_dead_uns.ns);
 
 	ret = droid_lkm_userns_mnt_ops_resolve();
 	if (ret) {

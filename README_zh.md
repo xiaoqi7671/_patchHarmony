@@ -19,8 +19,9 @@
 | **6.12** | Android 16 | `android16-6.12` |
 | **6.18** | Android 17 | `android17-6.18` |
 
-仅 5.15 至 6.12 构建可选模块 `droid_lkm_misc.ko`（提供 `devtmpfs`、`xt_addrtype`
-及面向部分沙盒场景的模拟用户命名空间，**不支持 Rootless 容器**）。
+仅 5.10 至 6.12 构建可选模块 `droid_lkm_misc.ko`（提供 `xt_addrtype` 及面向部分
+沙盒场景的模拟用户命名空间，**不支持 Rootless 容器**）。5.15 至 6.12 额外包含
+`devtmpfs`；5.10 不包含 `devtmpfs`。
 
 在 `CONFIG_PID_NS=n` 的内核上，内核仍可能持有未计数的引用，因此 `main` 后端将已发布的
 PID 命名空间保留到重启。每次启动全局累计上限为 4096 个，达到上限后新建返回 `ENOSPC`。
