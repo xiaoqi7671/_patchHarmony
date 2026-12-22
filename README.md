@@ -6,7 +6,6 @@ English | [中文](README_zh.md)
 
 ## Download
 
-- [Latest fork release — phDroid module zip](https://github.com/xiaoqi7671/_patchHarmony/releases/latest)
 - [All releases](https://github.com/xiaoqi7671/_patchHarmony/releases)
 
 Out-of-tree kernel modules that provide missing namespace and IPC features
