@@ -724,7 +724,8 @@ static bool ds_anchor_one_ns(struct ds_compat_layout *l,
 	return ok;
 }
 
-static bool ds_anchor_fs_users(struct ds_compat_layout *l, unsigned long init_fs)
+static __nocfi noinline bool ds_anchor_fs_users(struct ds_compat_layout *l,
+						unsigned long init_fs)
 {
 	struct fs_struct *tmp;
 	u32 build_off = 0, v = 0;
@@ -754,7 +755,7 @@ static bool ds_anchor_fs_users(struct ds_compat_layout *l, unsigned long init_fs
 		tmp = copy_fn((struct fs_struct *)init_fs);
 		if (!tmp)
 			return false;
-		if (ds_anchor_rd32((unsigned long)tmp + build_off, &v) ||
+		if (!ds_anchor_rd32((unsigned long)tmp + build_off, &v) ||
 		    v != 1) {
 			free_fn(tmp);
 			pr_warn("[W] [%s] layout anchor: fs_struct.users offset %u not valid\n",
