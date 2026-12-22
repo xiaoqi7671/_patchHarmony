@@ -90,6 +90,9 @@ export function OverviewPage({
           : undefined;
     loadedMods.push({ mod: 'droid_lkm', detail: rtDetail });
   }
+  if (snapshot.miscLoaded) {
+    loadedMods.push({ mod: 'droid_lkm_misc' });
+  }
   if (snapshot.vendorLoaded) {
     loadedMods.push({ mod: 'droid_lkm_vendor' });
   }
