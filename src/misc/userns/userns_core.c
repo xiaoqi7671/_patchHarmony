@@ -154,8 +154,8 @@ struct droid_lkm_userns *droid_lkm_userns_get_of(struct task_struct *task)
 static bool droid_lkm_userns_creator_privileged(const struct droid_lkm_userns *parent)
 {
 	if (!parent)
-		return ns_capable(&init_user_ns, CAP_SETUID) &&
-		       ns_capable(&init_user_ns, CAP_SETGID);
+		return ns_capable(droid_lkm_userns_init_uns, CAP_SETUID) &&
+		       ns_capable(droid_lkm_userns_init_uns, CAP_SETGID);
 
 	return parent->privileged &&
 	       uid_eq(droid_lkm_misc_task_cred(current)->euid, GLOBAL_ROOT_UID);
@@ -203,7 +203,7 @@ __nocfi noinline struct droid_lkm_userns *droid_lkm_userns_create(struct droid_l
 	if (ret)
 		goto out_free;
 
-	u->uns.parent = parent ? &parent->uns : &init_user_ns;
+	u->uns.parent = parent ? &parent->uns : droid_lkm_userns_init_uns;
 	u->uns.level = parent ? parent->uns.level + 1 : 1;
 	cred = droid_lkm_misc_task_cred(current);
 	u->uns.owner = cred->euid;
