@@ -359,6 +359,8 @@ static bool ds_anchor_task(struct ds_compat_layout *l, unsigned long init_task,
 	u32 off_ns = 0, off_tp = 0, off_sig = 0, off_sighand = 0, off_fs = 0;
 	u32 off_flags = 0;
 	u32 off_usage = 0;
+	u32 off_atomic = 0;
+	u32 atomic_delta = 0;
 	bool ok = true;
 
 	if (ds_anchor_fault)
@@ -428,6 +430,28 @@ static bool ds_anchor_task(struct ds_compat_layout *l, unsigned long init_task,
 	if (ds_anchor_find_u32(init_task, DS_ANCHOR_TASK_WIN,
 			       PF_KTHREAD | PF_IDLE, &off_flags)) {
 		ok &= ds_anchor_set(l, "task_struct", "flags", off_flags);
+	}
+
+	/*
+	 * 5.10 GKI ships without BTF. atomic_flags sits immediately before
+	 * restart_block, and pid immediately follows it (task_struct.h order is
+	 * fixed under CONFIG_RANDSTRUCT_NONE). pid is anchored from init_task,
+	 * so the runtime offset is the verified pid offset minus the build-time
+	 * pid - atomic_flags delta, not an unverified build offset.
+	 */
+	if (ds_anchor_has(l, "task_struct", "atomic_flags")) {
+		atomic_delta = offsetof(struct task_struct, pid) -
+			       offsetof(struct task_struct, atomic_flags);
+		if (!atomic_delta || offs.off_pid <= atomic_delta ||
+		    ((offs.off_pid - atomic_delta) % __alignof__(unsigned long)) ||
+		    !ds_anchor_rd64(init_task + offs.off_pid - atomic_delta, &v) ||
+		    v != 0) {
+			ok = false;
+		} else {
+			off_atomic = offs.off_pid - atomic_delta;
+			ok &= ds_anchor_set(l, "task_struct", "atomic_flags",
+					    off_atomic);
+		}
 	}
 
 	if (ds_anchor_has(l, "task_struct", "usage")) {
