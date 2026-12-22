@@ -252,6 +252,19 @@ export function OverviewPage({
               : { text: dict.badges.partial, cls: 'chip-muted' }
         },
         {
+          title: dict.subsystems.misc,
+          sub: snapshot.miscLoaded
+            ? `userns=${snapshot.activeMiscParams.userns ?? '1'}  xt=${
+                snapshot.activeMiscParams.xt ?? '1'
+              }`
+            : zh
+              ? '未加载'
+              : 'not loaded',
+          badge: snapshot.miscLoaded
+            ? { text: dict.badges.loaded, cls: 'chip-ok' }
+            : { text: dict.badges.unloaded, cls: 'chip-muted' }
+        },
+        {
           title: dict.subsystems.vendor,
           sub: snapshot.vendorLoaded
             ? `ghost=${snapshot.activeVendorParams.ghost ?? '1'}  ${

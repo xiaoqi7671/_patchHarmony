@@ -201,6 +201,8 @@ export const I18N = {
       native: '版本: 单原生 native',
       'main-native': '版本: 双模 main&native'
     },
+    miscModLabel: '扩展兼容模块',
+    miscModDesc: '用户命名空间与 xt_addrtype 扩展',
     vendorModLabel: '厂商兼容模块',
     vendorModDesc: '任务查找回退与边界修复',
     commonParamsTitle: '常用参数',
@@ -264,6 +266,7 @@ export const I18N = {
       sysvipc: 'SysV 进程通信',
       mqueue: 'POSIX 消息队列',
       procNspid: '进程视图与状态',
+      misc: '扩展兼容',
       vendor: '厂商兼容'
     },
     badges: {
@@ -377,6 +380,8 @@ export const I18N = {
       native: 'Flavor: native',
       'main-native': 'Flavor: main&native'
     },
+    miscModLabel: 'droid_lkm_misc',
+    miscModDesc: 'User namespace and xt_addrtype extensions',
     vendorModLabel: 'droid_lkm_vendor',
     vendorModDesc: 'Vendor task lookup and bounds fix',
     commonParamsTitle: 'Common parameters',
@@ -440,6 +445,7 @@ export const I18N = {
       sysvipc: 'SysV IPC',
       mqueue: 'POSIX mqueue',
       procNspid: 'Proc NS & NSpid',
+      misc: 'Misc compat',
       vendor: 'Vendor compat'
     },
     badges: {

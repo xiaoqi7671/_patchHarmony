@@ -102,6 +102,29 @@ normalize_pid_impl() {
 
 # @@PHDROID_CUSTOMIZE_VARIANTS@@
 
+ensure_optional_module() {
+    local f=$1 mod=$2 dir=$3
+    local line m out has=0
+    [ -f "$f" ] && [ -f "$dir/$mod.ko" ] || return 0
+    grep -q '^modules=' "$f" 2>/dev/null || return 0
+    line=$(sed -n 's/^modules=//p' "$f" | tail -n1)
+    for m in $line; do
+        [ "$m" = "$mod" ] && has=1
+    done
+    [ "$has" -eq 1 ] && return 0
+    out=""
+    for m in $line; do
+        out="${out:+$out }$m"
+        [ "$m" = "droid_lkm" ] && out="${out:+$out }$mod"
+    done
+    case " $out " in
+        *" $mod "*) ;;
+        *) out="${out:+$out }$mod" ;;
+    esac
+    awk -v repl="modules=$out" 'BEGIN{done=0} /^modules=/{if(!done){print repl; done=1} else print; next} {print}' \
+        "$f" > "$f.tmp" && mv -f "$f.tmp" "$f" && chmod 0644 "$f"
+}
+
 seed_data() {
     local kmis first_kmi mods
     kmis=$(unpacked_kmis)
@@ -125,6 +148,7 @@ seed_data() {
         chmod 0644 "$DATA/config.conf"
     fi
     seed_variant_fixup "$DATA/config.conf"
+    ensure_optional_module "$DATA/config.conf" droid_lkm_misc "$MODPATH/bin/$first_kmi"
     rm -f "$DATA/blocked" "$DATA/insmod"
 }
 

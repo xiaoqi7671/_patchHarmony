@@ -116,6 +116,7 @@ export function App() {
 
   const [selectedKmi, setSelectedKmi] = useState('');
   const [modMainEnabled, setModMainEnabled] = useState(true);
+  const [modMiscEnabled, setModMiscEnabled] = useState(true);
   const [modVendorEnabled, setModVendorEnabled] = useState(true);
   const [formMain, setFormMain] = useState<Record<string, string>>(() =>
     defaultStore(PARAMS_SCHEMA.common.concat(PARAMS_SCHEMA.diag))
@@ -176,7 +177,7 @@ export function App() {
       const nextExtras: ExtraParam[] = [];
 
       const parseTokens = (
-        mod: 'droid_lkm' | 'droid_lkm_vendor',
+        mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor',
         line: string,
         known: Set<string>,
         target: Record<string, string>
@@ -198,6 +199,7 @@ export function App() {
       };
 
       parseTokens('droid_lkm', parsed.droid_lkm, mainKnown, mainDefs);
+      parseTokens('droid_lkm_misc', parsed.droid_lkm_misc, new Set<string>(), {});
       parseTokens('droid_lkm_vendor', parsed.droid_lkm_vendor, vendorKnown, vendorDefs);
 
       const hasMultiKmi = snap.kmis.length > 1;
@@ -210,6 +212,9 @@ export function App() {
       const hasMods = parsed.modules.length > 0;
       setSelectedKmi(nextKmi);
       setModMainEnabled(hasMods ? parsed.modules.includes('droid_lkm') : true);
+      setModMiscEnabled(
+        snap.hasMiscKo && (hasMods ? parsed.modules.includes('droid_lkm_misc') : true)
+      );
       setModVendorEnabled(
         snap.hasVendorKo && (hasMods ? parsed.modules.includes('droid_lkm_vendor') : true)
       );
@@ -252,9 +257,10 @@ export function App() {
   const previewText = useMemo(() => {
     const mods: string[] = [];
     if (modMainEnabled) mods.push('droid_lkm');
+    if (snapshot?.hasMiscKo && modMiscEnabled) mods.push('droid_lkm_misc');
     if (snapshot?.hasVendorKo && modVendorEnabled) mods.push('droid_lkm_vendor');
 
-    const extraFor = (mod: 'droid_lkm' | 'droid_lkm_vendor') =>
+    const extraFor = (mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor') =>
       extraParams
         .filter((p) => p.mod === mod)
         .map((p) => ({ k: p.key.trim().replace(/\s+/g, ''), v: p.val.trim() }))
@@ -268,6 +274,7 @@ export function App() {
       effectiveMainDefs
     );
     const fullMain = [mainArgs, extraFor('droid_lkm')].filter(Boolean).join(' ');
+    const miscArgs = extraFor('droid_lkm_misc');
     const vendorArgs = serializeGroup(formVendor, PARAMS_SCHEMA.vendor);
     const fullVendor = [vendorArgs, extraFor('droid_lkm_vendor')].filter(Boolean).join(' ');
 
@@ -277,12 +284,14 @@ export function App() {
     }
     lines.push(`modules=${mods.join(' ')}`);
     if (fullMain) lines.push(`droid_lkm=${fullMain}`);
+    if (miscArgs) lines.push(`droid_lkm_misc=${miscArgs}`);
     if (fullVendor) lines.push(`droid_lkm_vendor=${fullVendor}`);
     return lines.join('\n');
   }, [
     snapshot,
     selectedKmi,
     modMainEnabled,
+    modMiscEnabled,
     modVendorEnabled,
     formMain,
     formVendor,
@@ -412,6 +421,7 @@ export function App() {
   const handleResetDefaults = () => {
     setSelectedKmi(snapshot && snapshot.kmis.length > 1 ? snapshot.kmis[0] : '');
     setModMainEnabled(true);
+    setModMiscEnabled(Boolean(snapshot?.hasMiscKo));
     setModVendorEnabled(Boolean(snapshot?.hasVendorKo));
     setFormMain(effectiveMainDefaults(activeBackends));
     setFormVendor(defaultStore(PARAMS_SCHEMA.vendor));
@@ -565,6 +575,7 @@ export function App() {
               activeBackends={activeBackends}
               effectiveMainDefs={effectiveMainDefs}
               modMainEnabled={modMainEnabled}
+              modMiscEnabled={modMiscEnabled}
               modVendorEnabled={modVendorEnabled}
               formMain={formMain}
               formVendor={formVendor}
@@ -573,6 +584,7 @@ export function App() {
               unsaved={unsaved}
               onSelectKmi={setSelectedKmi}
               onToggleModMain={setModMainEnabled}
+              onToggleModMisc={setModMiscEnabled}
               onToggleModVendor={setModVendorEnabled}
               onChangeMain={handleChangeMain}
               onChangeVendor={(k, v) => setFormVendor((prev) => ({ ...prev, [k]: v }))}

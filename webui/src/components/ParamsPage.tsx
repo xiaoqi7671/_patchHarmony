@@ -16,6 +16,7 @@ interface ParamsPageProps {
   activeBackends: PidBackendMask;
   effectiveMainDefs: Record<string, string>;
   modMainEnabled: boolean;
+  modMiscEnabled: boolean;
   modVendorEnabled: boolean;
   formMain: Record<string, string>;
   formVendor: Record<string, string>;
@@ -24,6 +25,7 @@ interface ParamsPageProps {
   unsaved: boolean;
   onSelectKmi: (kmi: string) => void;
   onToggleModMain: (v: boolean) => void;
+  onToggleModMisc: (v: boolean) => void;
   onToggleModVendor: (v: boolean) => void;
   onChangeMain: (key: string, val: string) => void;
   onChangeVendor: (key: string, val: string) => void;
@@ -43,6 +45,7 @@ export function ParamsPage({
   activeBackends,
   effectiveMainDefs,
   modMainEnabled,
+  modMiscEnabled,
   modVendorEnabled,
   formMain,
   formVendor,
@@ -51,6 +54,7 @@ export function ParamsPage({
   unsaved,
   onSelectKmi,
   onToggleModMain,
+  onToggleModMisc,
   onToggleModVendor,
   onChangeMain,
   onChangeVendor,
@@ -63,7 +67,7 @@ export function ParamsPage({
 }: ParamsPageProps) {
   const dict = getLangStrings(lang);
   const zh = lang === 'zh';
-  const availCount = snapshot.hasVendorKo ? 2 : 1;
+  const availCount = 1 + (snapshot.hasMiscKo ? 1 : 0) + (snapshot.hasVendorKo ? 1 : 0);
   const availText = zh ? `${availCount} 个可用模块` : `${availCount} available`;
   const multiKmi = snapshot.kmis.length > 1;
 
@@ -207,6 +211,17 @@ export function ParamsPage({
         </div>
         <div className="row">
           <div className="row-info">
+            <div className="row-label">{dict.miscModLabel}</div>
+            <div className="row-desc">{dict.miscModDesc}</div>
+          </div>
+          <MduiSwitch
+            checked={snapshot.hasMiscKo && modMiscEnabled}
+            disabled={!snapshot.hasMiscKo}
+            onChange={onToggleModMisc}
+          />
+        </div>
+        <div className="row">
+          <div className="row-info">
             <div className="row-label">{dict.vendorModLabel}</div>
             <div className="row-desc">{dict.vendorModDesc}</div>
           </div>
@@ -263,10 +278,15 @@ export function ParamsPage({
                   className="select-pill"
                   value={item.mod}
                   onChange={(e) =>
-                    onUpdateExtra(item.id, 'mod', e.target.value as 'droid_lkm' | 'droid_lkm_vendor')
+                    onUpdateExtra(
+                      item.id,
+                      'mod',
+                      e.target.value as 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor'
+                    )
                   }
                 >
                   <option value="droid_lkm">droid_lkm</option>
+                  {snapshot.hasMiscKo && <option value="droid_lkm_misc">droid_lkm_misc</option>}
                   {snapshot.hasVendorKo && <option value="droid_lkm_vendor">droid_lkm_vendor</option>}
                 </select>
                 <input

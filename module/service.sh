@@ -191,7 +191,7 @@ install_with_conf() {
 }
 
 cmd_boot() {
-    local cfg rc
+    local cfg rc m loaded_mods
     mkdir -p "$DATA"
     ensure_conf
 
@@ -226,7 +226,11 @@ cmd_boot() {
     sync
 
     if [ "$rc" -eq 0 ]; then
-        log "[boot] loaded $(conf_get modules "$cfg")"
+        loaded_mods=""
+        for m in $(conf_get modules "$cfg"); do
+            is_loaded "$m" && loaded_mods="${loaded_mods:+$loaded_mods }$m"
+        done
+        log "[boot] loaded ${loaded_mods:-none}"
     else
         log "[boot] install failed rc=$rc"
     fi
