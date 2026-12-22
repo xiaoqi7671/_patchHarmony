@@ -174,6 +174,8 @@ export function parseFeaturesText(text: string): FeaturesData | null {
           runtime.hookRoutePolicy = state;
           break;
         case 'pidns': {
+          // Ignore the extra "pidns objects N retained ..." stats line.
+          if (state !== 'ready' && state !== 'off') break;
           runtime.pidns = state;
           const implM = detail.match(/impl=(\S+)/);
           const backM = detail.match(/backends=(\S+)/);
@@ -184,7 +186,8 @@ export function parseFeaturesText(text: string): FeaturesData | null {
           break;
         }
         case 'ipcns':
-          runtime.ipcns = state;
+          // Ignore the extra "ipcns objects N tracked ..." stats line.
+          if (state === 'ready' || state === 'off') runtime.ipcns = state;
           break;
         case 'mqueue_fs': {
           runtime.mqueueFs = state;
