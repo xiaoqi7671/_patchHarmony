@@ -6,6 +6,7 @@
 
 ## 下载
 
+- [最新 fork 发布 — phDroid 模块 zip](https://github.com/xiaoqi7671/_patchHarmony/releases/latest)
 - [所有发布版本](https://github.com/xiaoqi7671/_patchHarmony/releases)
 
 面向原生 GKI 内核的树外内核模块，用于补全缺失的命名空间与 IPC 特性
