@@ -2,6 +2,13 @@
 
 [English](README.md) | 中文
 
+> [`Dere3046/_patchHarmony`](https://github.com/Dere3046/_patchHarmony) 的个人 fork。
+
+## 下载
+
+- [最新 fork 发布 — phDroid 模块 zip](https://github.com/xiaoqi7671/_patchHarmony/releases/latest)
+- [所有发布版本](https://github.com/xiaoqi7671/_patchHarmony/releases)
+
 面向原生 GKI 内核的树外内核模块，用于补全缺失的命名空间与 IPC 特性
 （`CONFIG_SYSVIPC`、`CONFIG_POSIX_MQUEUE`、`CONFIG_PID_NS`、`CONFIG_IPC_NS`）。
 无需重新编译内核或修改结构体布局，即可支持 Droidspaces 等容器运行时，同时保持与厂商模块的兼容性。

@@ -2,6 +2,13 @@
 
 English | [中文](README_zh.md)
 
+> Personal fork of [`Dere3046/_patchHarmony`](https://github.com/Dere3046/_patchHarmony).
+
+## Download
+
+- [Latest fork release — phDroid module zip](https://github.com/xiaoqi7671/_patchHarmony/releases/latest)
+- [All releases](https://github.com/xiaoqi7671/_patchHarmony/releases)
+
 Out-of-tree kernel modules that provide missing namespace and IPC features
 (`CONFIG_SYSVIPC`, `CONFIG_POSIX_MQUEUE`, `CONFIG_PID_NS`, `CONFIG_IPC_NS`)
 for stock GKI kernels. It enables container runtimes like Droidspaces without
