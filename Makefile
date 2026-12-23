@@ -29,16 +29,19 @@ DLC_VENDOR_OBJS := src/compat/vendor/compat_main.o src/compat/vendor/ghost.o \
 droid_lkm_vendor-y := $(DLC_VENDOR_OBJS) $(DEPS_OBJS_ALL)
 
 # third ko group in the same Kbuild: container scoped kernel features stock GKI
-# leaves out (devtmpfs, fake userns, xt_addrtype). it starts at 5.15: 5.10
-# predates the ns_common refcount and the owner plumbing the user namespace work
-# is built on, and 6.18 devtmpfs VFS signatures still need porting.
+# leaves out (fake userns, xt_addrtype, and devtmpfs on 5.15+). 5.10 carries
+# the userns/xt modules with their own ns ownership/refcount compatibility
+# layer; devtmpfs stays gated off there, and 6.18 devtmpfs VFS signatures
+# still need porting.
 #
 # droid_lkm_misc.ko is the shared service host (HooKern / Type_info / rodata /
 # status plane); optional features are built exclusively as standalone consumer
 # modules (droid_lkm_xt.ko, droid_lkm_devtmpfs.ko, droid_lkm_userns.ko) that
 # link only KallRecon and dispatch into droid_lkm_misc.ko via its service API.
-MISC_OPT := $(strip $(if $(filter 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
-obj-$(MISC_OPT) += droid_lkm_misc.o droid_lkm_xt.o droid_lkm_devtmpfs.o droid_lkm_userns.o
+MISC_OPT := $(strip $(if $(filter 5.10 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
+MISC_DEVTMPFS_OPT := $(strip $(if $(filter 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
+obj-$(MISC_OPT) += droid_lkm_misc.o droid_lkm_xt.o droid_lkm_userns.o
+obj-$(MISC_DEVTMPFS_OPT) += droid_lkm_devtmpfs.o
 
 droid_lkm_misc-y := src/misc/misc_main.o \
 	src/misc/misc_api.o \

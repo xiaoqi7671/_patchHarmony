@@ -264,7 +264,7 @@ int droid_lkm_userns_nsops_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
 	ns->ns_type = CLONE_NEWUSER;
 #endif
-	refcount_set(droid_lkm_userns_ns_ref(ns), 1);
+	droid_lkm_userns_ns_ref_init(ns);
 	droid_lkm_userns_host_placeholder = ns;
 
 	ret = droid_lkm_ns_kind_register(&droid_lkm_userns_kind);

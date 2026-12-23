@@ -178,15 +178,11 @@ void droid_lkm_misc_layout_init(void)
 	{
 		const struct ds_compat_field *af =
 			&droid_lkm_misc_fields[DROID_LKM_MISC_F_TASK_ATOMIC_FLAGS];
-		const struct ds_compat_type *ts =
-			&droid_lkm_misc_types[DROID_LKM_MISC_T_TASK_STRUCT];
 
 		droid_lkm_misc_task_atomic_flags_ok =
-			af->state == DS_COMPAT_OK &&
+			ds_compat_layout_verified(af->state) &&
 			af->live_size == sizeof(unsigned long) &&
-			(af->live % __alignof__(unsigned long)) == 0 &&
-			ts->state == DS_COMPAT_OK &&
-			af->live + sizeof(unsigned long) <= ts->live;
+			(af->live % __alignof__(unsigned long)) == 0;
 		droid_lkm_misc_task_atomic_flags_off =
 			droid_lkm_misc_task_atomic_flags_ok ? af->live : 0;
 	}
@@ -194,15 +190,11 @@ void droid_lkm_misc_layout_init(void)
 	{
 		const struct ds_compat_field *fu =
 			&droid_lkm_misc_fields[DROID_LKM_MISC_F_FS_USERS];
-		const struct ds_compat_type *fs =
-			&droid_lkm_misc_types[DROID_LKM_MISC_T_FS_STRUCT];
 
 		droid_lkm_misc_fs_users_ok =
-			fu->state == DS_COMPAT_OK &&
+			ds_compat_layout_verified(fu->state) &&
 			fu->live_size == sizeof(int) &&
-			(fu->live % __alignof__(int)) == 0 &&
-			fs->state == DS_COMPAT_OK &&
-			fu->live + sizeof(int) <= fs->live;
+			(fu->live % __alignof__(int)) == 0;
 		droid_lkm_misc_fs_users_off =
 			droid_lkm_misc_fs_users_ok ? fu->live : 0;
 	}

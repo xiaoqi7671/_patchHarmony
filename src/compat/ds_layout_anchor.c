@@ -6,6 +6,7 @@
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/sched.h>
+#include <linux/fs_struct.h>
 #include <linux/mm.h>
 #include <linux/nsproxy.h>
 #include <linux/pid.h>
@@ -68,6 +69,8 @@ static bool ds_anchor_set(struct ds_compat_layout *l, const char *type,
 		if (!strcmp(l->fields[i].type, type) &&
 		    !strcmp(l->fields[i].member, member)) {
 			l->fields[i].live = off;
+			if (l->fields[i].build_size)
+				l->fields[i].live_size = l->fields[i].build_size;
 			l->fields[i].state = DS_COMPAT_VERIFIED;
 			return true;
 		}
@@ -356,6 +359,8 @@ static bool ds_anchor_task(struct ds_compat_layout *l, unsigned long init_task,
 	u32 off_ns = 0, off_tp = 0, off_sig = 0, off_sighand = 0, off_fs = 0;
 	u32 off_flags = 0;
 	u32 off_usage = 0;
+	u32 off_atomic = 0;
+	u32 atomic_delta = 0;
 	bool ok = true;
 
 	if (ds_anchor_fault)
@@ -427,6 +432,28 @@ static bool ds_anchor_task(struct ds_compat_layout *l, unsigned long init_task,
 		ok &= ds_anchor_set(l, "task_struct", "flags", off_flags);
 	}
 
+	/*
+	 * 5.10 GKI ships without BTF. atomic_flags sits immediately before
+	 * restart_block, and pid immediately follows it (task_struct.h order is
+	 * fixed under CONFIG_RANDSTRUCT_NONE). pid is anchored from init_task,
+	 * so the runtime offset is the verified pid offset minus the build-time
+	 * pid - atomic_flags delta, not an unverified build offset.
+	 */
+	if (ds_anchor_has(l, "task_struct", "atomic_flags")) {
+		atomic_delta = offsetof(struct task_struct, pid) -
+			       offsetof(struct task_struct, atomic_flags);
+		if (!atomic_delta || offs.off_pid <= atomic_delta ||
+		    ((offs.off_pid - atomic_delta) % __alignof__(unsigned long)) ||
+		    !ds_anchor_rd64(init_task + offs.off_pid - atomic_delta, &v) ||
+		    v != 0) {
+			ok = false;
+		} else {
+			off_atomic = offs.off_pid - atomic_delta;
+			ok &= ds_anchor_set(l, "task_struct", "atomic_flags",
+					    off_atomic);
+		}
+	}
+
 	if (ds_anchor_has(l, "task_struct", "usage")) {
 		if (!ds_anchor_task_usage(init_task, init_pid_ns, args.pid,
 					  off_flags, &off_usage)) {
@@ -442,13 +469,15 @@ static bool ds_anchor_task(struct ds_compat_layout *l, unsigned long init_task,
 
 static bool ds_anchor_nsproxy(struct ds_compat_layout *l, unsigned long init_nsproxy,
 			      unsigned long init_uts, unsigned long init_net,
-			      unsigned long init_pid_ns)
+			      unsigned long init_pid_ns, u32 *mnt_off_out)
 {
 	u32 off_uts = 0, off_net = 0, off_pid = 0;
 	unsigned long v;
 	u32 off_ipc, off_mnt;
 	bool ok = true;
 
+	if (mnt_off_out)
+		*mnt_off_out = 0;
 	if (ds_anchor_fault)
 		return false;
 
@@ -466,6 +495,8 @@ static bool ds_anchor_nsproxy(struct ds_compat_layout *l, unsigned long init_nsp
 		return false;
 	if (!ds_anchor_rd64(init_nsproxy + off_mnt, &v) || !v)
 		return false;
+	if (mnt_off_out)
+		*mnt_off_out = off_mnt;
 
 	ok &= ds_anchor_set(l, "nsproxy", "uts_ns", off_uts);
 	ok &= ds_anchor_set(l, "nsproxy", "ipc_ns", off_ipc);
@@ -652,13 +683,191 @@ static bool ds_anchor_pidns(struct ds_compat_layout *l, unsigned long init_pid_n
 	return ok;
 }
 
+/*
+ * The extra namespace objects droid_lkm_misc dereferences on kernels without BTF.
+ * The initial objects are all static data symbols (KALLSYMS_ALL), and each one
+ * carries a pointer to its proc_ns_operations plus a pointer to init_user_ns.
+ * Finding both uniquely pins ns and user_ns without trusting build offsets.
+ */
+struct ds_anchor_ns_spec {
+	const char *type;
+	unsigned long obj;
+	unsigned long ops;
+	u32 inum;
+	u8 inum_kind;	/* 0: none, 1: exact initial ino, 2: dynamic ino */
+	u32 win;
+};
+
+static bool ds_anchor_one_ns(struct ds_compat_layout *l,
+			     const struct ds_anchor_ns_spec *d,
+			     unsigned long init_user_ns)
+{
+	bool want_ns = ds_anchor_has(l, d->type, "ns");
+	bool want_user = ds_anchor_has(l, d->type, "user_ns");
+	u32 ns_ops_off = offsetof(struct ns_common, ops);
+	u32 ns_inum_off = offsetof(struct ns_common, inum);
+	u32 off_ops = 0, off_ns = 0, off_user = 0, inum = 0;
+	bool ok = true;
+
+	if (!want_ns && !want_user)
+		return true;
+
+	if (want_ns) {
+		if (!d->obj || !d->ops ||
+		    !ds_anchor_find_ptr(d->obj, d->win, d->ops, &off_ops) ||
+		    off_ops < ns_ops_off) {
+			pr_warn("[W] [%s] layout anchor: %s.ns not resolved\n",
+				l->module, d->type);
+			ok = false;
+		} else {
+			off_ns = off_ops - ns_ops_off;
+			if (!ds_anchor_rd32(d->obj + off_ns + ns_inum_off,
+					    &inum) ||
+			    (d->inum_kind == 1 && inum != d->inum) ||
+			    (d->inum_kind == 2 && inum < 0xF0000000U)) {
+				pr_warn("[W] [%s] layout anchor: %s.ns inum invalid (0x%x)\n",
+					l->module, d->type, inum);
+				ok = false;
+			} else if (!ds_anchor_set(l, d->type, "ns", off_ns)) {
+				ok = false;
+			}
+		}
+	}
+	if (want_user) {
+		if (!d->obj || !init_user_ns ||
+		    !ds_anchor_find_ptr(d->obj, d->win, init_user_ns,
+					&off_user)) {
+			pr_warn("[W] [%s] layout anchor: %s.user_ns not resolved\n",
+				l->module, d->type);
+			ok = false;
+		} else if (!ds_anchor_set(l, d->type, "user_ns", off_user)) {
+			ok = false;
+		}
+	}
+
+	return ok;
+}
+
+static __nocfi noinline bool ds_anchor_fs_users(struct ds_compat_layout *l,
+						unsigned long init_fs)
+{
+	struct fs_struct *tmp;
+	u32 build_off = 0, v = 0;
+	bool has = false;
+	unsigned int i;
+
+	for (i = 0; i < l->nfields; i++) {
+		if (!strcmp(l->fields[i].type, "fs_struct") &&
+		    !strcmp(l->fields[i].member, "users")) {
+			build_off = l->fields[i].build;
+			has = true;
+			break;
+		}
+	}
+	if (!has)
+		return true;
+	if (!init_fs)
+		return false;
+	{
+		typeof(&copy_fs_struct) copy_fn =
+			(typeof(&copy_fs_struct))ds_compat_sym("copy_fs_struct");
+		typeof(&free_fs_struct) free_fn =
+			(typeof(&free_fs_struct))ds_compat_sym("free_fs_struct");
+
+		if (!copy_fn || !free_fn)
+			return false;
+		tmp = copy_fn((struct fs_struct *)init_fs);
+		if (!tmp)
+			return false;
+		if (!ds_anchor_rd32((unsigned long)tmp + build_off, &v) ||
+		    v != 1) {
+			free_fn(tmp);
+			pr_warn("[W] [%s] layout anchor: fs_struct.users offset %u not valid\n",
+				l->module, build_off);
+			return false;
+		}
+		free_fn(tmp);
+	}
+	return ds_anchor_set(l, "fs_struct", "users", build_off);
+}
+
+static bool ds_anchor_misc_namespaces(struct ds_compat_layout *l,
+				      unsigned long init_nsproxy, u32 off_mnt_nsproxy,
+				      unsigned long init_user_ns,
+				      unsigned long init_uts,
+				      unsigned long init_net,
+				      unsigned long init_fs)
+{
+	unsigned long init_mnt = 0, init_cgroup, init_time;
+	unsigned long ops_mnt, ops_uts, ops_cgroup, ops_time, ops_net;
+	unsigned long v = 0;
+	struct ds_anchor_ns_spec specs[5];
+	bool need = false, ok = true;
+	int n = 0;
+
+	need = ds_anchor_has(l, "mnt_namespace", "ns") ||
+	       ds_anchor_has(l, "mnt_namespace", "user_ns") ||
+	       ds_anchor_has(l, "uts_namespace", "ns") ||
+	       ds_anchor_has(l, "uts_namespace", "user_ns") ||
+	       ds_anchor_has(l, "net", "user_ns") ||
+	       ds_anchor_has(l, "cgroup_namespace", "ns") ||
+	       ds_anchor_has(l, "cgroup_namespace", "user_ns") ||
+	       ds_anchor_has(l, "time_namespace", "ns") ||
+	       ds_anchor_has(l, "time_namespace", "user_ns") ||
+	       ds_anchor_has(l, "fs_struct", "users");
+	if (!need)
+		return true;
+
+	if (init_nsproxy && off_mnt_nsproxy &&
+	    ds_anchor_rd64(init_nsproxy + off_mnt_nsproxy, &v))
+		init_mnt = v;
+	init_cgroup = ds_anchor_sym("init_cgroup_ns", 0);
+	init_time = ds_anchor_sym("init_time_ns", 0);
+
+	ops_mnt = ds_compat_sym("mntns_operations");
+	ops_uts = ds_compat_sym("utsns_operations");
+	ops_net = ds_compat_sym("netns_operations");
+	ops_cgroup = ds_compat_sym("cgroupns_operations");
+	ops_time = ds_compat_sym("timens_operations");
+
+	specs[n++] = (struct ds_anchor_ns_spec){
+		.type = "mnt_namespace", .obj = init_mnt, .ops = ops_mnt,
+		.inum_kind = 2, .win = 512,
+	};
+	specs[n++] = (struct ds_anchor_ns_spec){
+		.type = "uts_namespace", .obj = init_uts, .ops = ops_uts,
+		.inum = PROC_UTS_INIT_INO, .inum_kind = 1, .win = 512,
+	};
+	specs[n++] = (struct ds_anchor_ns_spec){
+		.type = "net", .obj = init_net, .ops = ops_net,
+		.inum_kind = 0, .win = 512,
+	};
+	specs[n++] = (struct ds_anchor_ns_spec){
+		.type = "cgroup_namespace", .obj = init_cgroup, .ops = ops_cgroup,
+		.inum = PROC_CGROUP_INIT_INO, .inum_kind = 1, .win = 256,
+	};
+	specs[n++] = (struct ds_anchor_ns_spec){
+		.type = "time_namespace", .obj = init_time, .ops = ops_time,
+		.inum = PROC_TIME_INIT_INO, .inum_kind = 1, .win = 256,
+	};
+
+	while (n > 0) {
+		n--;
+		if (!ds_anchor_one_ns(l, &specs[n], init_user_ns))
+			ok = false;
+	}
+	if (!ds_anchor_fs_users(l, init_fs))
+		ok = false;
+	return ok;
+}
+
 bool ds_compat_layout_anchor(struct ds_compat_layout *l)
 {
 	unsigned long init_task, init_nsproxy, init_cred, init_struct_pid;
 	unsigned long init_pid_ns, init_uts, init_net, init_user_ns;
 	unsigned long init_signals, init_sighand, init_fs;
-	bool task, nsproxy, pid, pidns;
-	u32 task_pid_off = 0, task_comm_off = 0;
+	bool task, nsproxy, pid, pidns, misc_ns;
+	u32 task_pid_off = 0, task_comm_off = 0, off_mnt_nsproxy = 0;
 	unsigned int i;
 	long shift = ds_anchor_shift;
 
@@ -686,11 +895,15 @@ bool ds_compat_layout_anchor(struct ds_compat_layout *l)
 			      init_struct_pid, init_signals, init_sighand,
 			      init_fs, &task_pid_off, &task_comm_off);
 	nsproxy = init_nsproxy && init_uts && init_net && init_pid_ns &&
-		  ds_anchor_nsproxy(l, init_nsproxy, init_uts, init_net, init_pid_ns);
+		  ds_anchor_nsproxy(l, init_nsproxy, init_uts, init_net,
+				    init_pid_ns, &off_mnt_nsproxy);
 	pid = init_struct_pid && init_pid_ns &&
 	      ds_anchor_pid(l, init_struct_pid, init_pid_ns);
 	pidns = ds_anchor_pidns(l, init_pid_ns, init_user_ns, task_pid_off,
 				task_comm_off);
+	misc_ns = ds_anchor_misc_namespaces(l, init_nsproxy, off_mnt_nsproxy,
+					    init_user_ns, init_uts, init_net,
+					    init_fs);
 
 	for (i = 0; i < l->nfields; i++) {
 		if (l->fields[i].state == DS_COMPAT_ANCHORED ||
@@ -701,7 +914,7 @@ bool ds_compat_layout_anchor(struct ds_compat_layout *l)
 		l->fields[i].state = DS_COMPAT_UNVERIFIED;
 	}
 
-	pr_info("[I] [%s] layout: no BTF, anchors task=%d nsproxy=%d pid=%d pidns=%d, module owned structs keep the build layout\n",
-		l->module, task, nsproxy, pid, pidns);
-	return task || nsproxy || pid || pidns;
+	pr_info("[I] [%s] layout: no BTF, anchors task=%d nsproxy=%d pid=%d pidns=%d misc_ns=%d, module owned structs keep the build layout\n",
+		l->module, task, nsproxy, pid, pidns, misc_ns);
+	return task || nsproxy || pid || pidns || misc_ns;
 }

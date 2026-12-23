@@ -21,11 +21,12 @@ compatibility.
 | **6.12** | Android 16 | `android16-6.12` |
 | **6.18** | Android 17 | `android17-6.18` |
 
-For 5.15 through 6.12, optional container extensions are built as standalone
-modules (`droid_lkm_xt.ko` for `xt_addrtype`, `droid_lkm_devtmpfs.ko` for
-`devtmpfs`, and `droid_lkm_userns.ko` for fake user namespaces for selected
-sandbox workloads; rootless containers are unsupported) backed by
-`droid_lkm_misc.ko` as the shared service host (`khook` + `ti` + status plane).
+For 5.10 through 6.12, optional container extensions are built as standalone
+modules (`droid_lkm_xt.ko` for `xt_addrtype`, `droid_lkm_userns.ko` for fake
+user namespaces for selected sandbox workloads; rootless containers are
+unsupported) backed by `droid_lkm_misc.ko` as the shared service host
+(`khook` + `ti` + status plane). `droid_lkm_devtmpfs.ko` is included on 5.15
+through 6.12 but not on 5.10.
 
 With `CONFIG_PID_NS=n`, the `main` backend retains published PID namespaces
 until reboot because the kernel can still hold uncounted references. The

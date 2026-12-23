@@ -19,10 +19,10 @@
 | **6.12** | Android 16 | `android16-6.12` |
 | **6.18** | Android 17 | `android17-6.18` |
 
-5.15 至 6.12 额外构建可选扩展模块组：由 `droid_lkm_misc.ko` 作为共享宿主提供
-`khook`、`ti` 与状态面服务，按需加载独立的 `droid_lkm_xt.ko`（`xt_addrtype`）、
-`droid_lkm_devtmpfs.ko`（`devtmpfs`）和 `droid_lkm_userns.ko`（面向部分沙盒场景的
-模拟用户命名空间，**不支持 Rootless 容器**）。
+5.10 至 6.12 额外构建可选扩展模块组：由 `droid_lkm_misc.ko` 作为共享宿主提供
+`khook`、`ti` 与状态面服务，按需加载独立的 `droid_lkm_xt.ko`（`xt_addrtype`）和
+`droid_lkm_userns.ko`（面向部分沙盒场景的模拟用户命名空间，**不支持 Rootless 容器**）；
+`droid_lkm_devtmpfs.ko`（`devtmpfs`）仅 5.15 至 6.12 包含，5.10 不包含。
 
 在 `CONFIG_PID_NS=n` 的内核上，内核仍可能持有未计数的引用，因此 `main` 后端将已发布的
 PID 命名空间保留到重启。每次启动全局累计上限为 4096 个，达到上限后新建返回 `ENOSPC`。

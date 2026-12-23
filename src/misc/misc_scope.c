@@ -10,7 +10,13 @@
 #include <linux/nsproxy.h>
 #include <net/net_namespace.h>
 
+#include "misc.h"
 #include "misc_scope.h"
+
+static struct user_namespace *droid_lkm_misc_scope_init_uns(void)
+{
+	return (struct user_namespace *)droid_lkm_misc_sym("init_user_ns");
+}
 
 /*
  * a container task runs under a namespace object this project made, the fake user namespace
@@ -22,16 +28,21 @@ bool droid_lkm_misc_is_container_task(struct task_struct *task)
 	if (!task)
 		return false;
 
-	if (__task_cred(task)->user_ns != &init_user_ns)
+	struct user_namespace *init_uns = droid_lkm_misc_scope_init_uns();
+	if (init_uns && __task_cred(task)->user_ns != init_uns)
 		return true;
 
-	return task_active_pid_ns(task) != &init_pid_ns;
+	struct pid_namespace *init_pid = (struct pid_namespace *)
+		droid_lkm_misc_sym("init_pid_ns");
+	return init_pid && task_active_pid_ns(task) != init_pid;
 }
 
 bool droid_lkm_misc_is_container_net(const struct net *net)
 {
-	if (!net || net == &init_net)
+	struct net *init_net = (struct net *)droid_lkm_misc_sym("init_net");
+	struct user_namespace *init_uns = droid_lkm_misc_scope_init_uns();
+	if (!net || !init_net || net == init_net || !init_uns)
 		return false;
 
-	return net->user_ns != &init_user_ns;
+	return net->user_ns != init_uns;
 }

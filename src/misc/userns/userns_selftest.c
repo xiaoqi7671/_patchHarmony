@@ -108,8 +108,8 @@ static __nocfi noinline int droid_lkm_userns_selftest_thread(void *unused)
 		 */
 		droid_lkm_misc_warn("selftest: kthread sample refused, euid=%u ns_setuid=%d ns_setgid=%d eff_setuid=%d eff_sysadmin=%d\n",
 				    __kuid_val(cred->euid),
-				    ns_capable(&init_user_ns, CAP_SETUID),
-				    ns_capable(&init_user_ns, CAP_SETGID),
+				    ns_capable(droid_lkm_userns_init_uns, CAP_SETUID),
+				    ns_capable(droid_lkm_userns_init_uns, CAP_SETGID),
 				    cap_raised(cred->cap_effective, CAP_SETUID),
 				    cap_raised(cred->cap_effective, CAP_SYS_ADMIN));
 		droid_lkm_userns_selftest_skip("unshare(CLONE_NEWUSER)",

@@ -258,7 +258,7 @@ droid_lkm_userns_seccap_eval(const struct cred *cred, struct user_namespace *ns,
 	 *
 	 * One narrowly scoped compile-time namespace fixup: under
 	 * CONFIG_USER_NS=n, SYSCALL_DEFINE1(chroot) expands current_user_ns()
-	 * to &init_user_ns. When the calling task is inside our
+	 * to droid_lkm_userns_init_uns. When the calling task is inside our
 	 * __arm64_sys_chroot wrapper with the exact bound cred, translate the
 	 * target namespace back to cred->user_ns and delegate to orig(). On
 	 * full LTO this runs inside commoncap and the remaining LSM callbacks
@@ -625,7 +625,7 @@ DROID_LKM_ENTRY __nocfi noinline bool droid_lkm_userns_inodecap_wrap(DROID_LKM_I
 	    (const void *)idmap != (const void *)droid_lkm_misc_ks.nop_mnt_idmap)
 		return false;
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
-	if (mnt_userns && mnt_userns != &init_user_ns)
+	if (mnt_userns && mnt_userns != droid_lkm_userns_init_uns)
 		return false;
 #endif
 
@@ -830,7 +830,7 @@ droid_lkm_userns_fchown_wrap(const struct pt_regs *regs)
 /*
  * Scoped chroot() translation for fake userns: under CONFIG_USER_NS=n,
  * SYSCALL_DEFINE1(chroot) in fs/open.c expands current_user_ns() to
- * &init_user_ns, which security boundary 1 refuses. Register a stack-local
+ * droid_lkm_userns_init_uns, which security boundary 1 refuses. Register a stack-local
  * (task, cred) token for the duration of orig(regs) only after verifying
  * CAP_SYS_CHROOT and (privileged || PFA_NO_NEW_PRIVS). In seccap_eval(), the
  * matching check is redirected to orig(cred, cred->user_ns, cap, opts) so the
