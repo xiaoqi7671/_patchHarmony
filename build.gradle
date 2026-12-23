@@ -94,7 +94,7 @@ def collectKmisForFlavor = { String fl ->
         scanBase(outBothDir.asFile, 'droid_lkm.ko')
         scanBase(outDir.asFile, 'droid_lkm_both.ko')
     }
-    return dirs.sort()
+    return dirs.findAll { it == 'android12-5.10' }.sort()
 }
 
 def resolveWebuiDir = { String fl ->
@@ -173,6 +173,14 @@ def registerFlavorTasks = { String fl, boolean primary ->
             ].find { it.isFile() }
             if (kMisc != null) {
                 from(kMisc) { into "bin/${k}" }
+            }
+            def kIp6nat = [
+                new File(outDir.asFile, "${k}/droid_lkm_ip6nat.ko"),
+                new File(outNativeDir.asFile, "${k}/droid_lkm_ip6nat.ko"),
+                new File(outBothDir.asFile, "${k}/droid_lkm_ip6nat.ko")
+            ].find { it.isFile() }
+            if (kIp6nat != null) {
+                from(kIp6nat) { into "bin/${k}" }
             }
         }
 

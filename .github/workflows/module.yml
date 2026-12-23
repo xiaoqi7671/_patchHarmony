@@ -1,10 +1,6 @@
 name: Module zip
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
-      - '[0-9]*'
 
 jobs:
   build:
@@ -14,13 +10,6 @@ jobs:
         variant: [standard, native, both]
         target:
           - { kmi: android12-5.10, image: android12-5.10-20260313 }
-          - { kmi: android13-5.10, image: android13-5.10-20260313 }
-          - { kmi: android13-5.15, image: android13-5.15-20260313 }
-          - { kmi: android14-5.15, image: android14-5.15-20260313 }
-          - { kmi: android14-6.1, image: android14-6.1-20260313 }
-          - { kmi: android15-6.6, image: android15-6.6-20260313 }
-          - { kmi: android16-6.12, image: android16-6.12-20260313 }
-          - { kmi: android17-6.18, image: android17-6.18-20261202 }
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/ylarod/ddk-min:${{ matrix.target.image }}
@@ -56,11 +45,12 @@ jobs:
             out/${{ matrix.target.kmi }}/droid_lkm.ko
             out/${{ matrix.target.kmi }}/droid_lkm_vendor.ko
             out/${{ matrix.target.kmi }}/droid_lkm_misc.ko
-          if-no-files-found: warn
+            out/${{ matrix.target.kmi }}/droid_lkm_ip6nat.ko
+          if-no-files-found: error
 
   package:
     needs: build
-    if: always() && needs.build.result != 'cancelled'
+    if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,6 +96,9 @@ jobs:
               [ -f "$d/droid_lkm.ko" ] || { echo "skip $var/$k: no droid_lkm.ko"; continue; }
               mkdir -p "$dst/$k"
               cp "$d"/*.ko "$dst/$k/"
+              for need in droid_lkm droid_lkm_vendor droid_lkm_misc droid_lkm_ip6nat; do
+                [ -f "$dst/$k/$need.ko" ] || { echo "missing $need.ko for $var/$k"; exit 1; }
+              done
               echo "$var/$k: $(ls "$dst/$k" | tr '\n' ' ')"
             done
           }

@@ -24,18 +24,19 @@ log() {
 }
 
 detect_modules() {
-    local mods=""
-    local f name
+    local mods="" m f name
 
-    for f in "$MODDIR"/bin/*/droid_lkm.ko; do
-        [ -f "$f" ] && mods="droid_lkm"
-        break
+    for m in droid_lkm droid_lkm_vendor droid_lkm_misc droid_lkm_ip6nat; do
+        for f in "$MODDIR"/bin/*/"$m".ko; do
+            [ -f "$f" ] && mods="${mods:+$mods }$m"
+            break
+        done
     done
     for f in "$MODDIR"/bin/*/*.ko; do
         [ -f "$f" ] || continue
         name=${f##*/}
         name=${name%.ko}
-        [ "$name" = "droid_lkm" ] && continue
+        case " $mods " in *" $name "*) continue ;; esac
         mods="${mods:+$mods }$name"
     done
     printf '%s\n' "$mods"
@@ -139,6 +140,22 @@ find_ko() {
     return 1
 }
 
+order_modules() {
+    local mods=$1 out="" m
+    for m in droid_lkm droid_lkm_vendor droid_lkm_misc droid_lkm_ip6nat; do
+        case " $mods " in
+            *" $m "*) out="${out:+$out }$m" ;;
+        esac
+    done
+    for m in $mods; do
+        case " $out " in
+            *" $m "*) ;;
+            *) out="${out:+$out }$m" ;;
+        esac
+    done
+    printf '%s\n' "$out"
+}
+
 install_with_conf() {
     local cfg=$1
     local mode=$2
@@ -147,7 +164,7 @@ install_with_conf() {
     local skipped=0
 
     cfg_kmi=$(conf_get kmi "$cfg")
-    for m in $(conf_get modules "$cfg"); do
+    for m in $(order_modules "$(conf_get modules "$cfg")"); do
         if is_loaded "$m"; then
             log "[$mode] skip $m already loaded"
             skipped=$((skipped + 1))
@@ -161,7 +178,7 @@ install_with_conf() {
             return 1
         fi
         if [ "$rc" -ne 0 ]; then
-            if [ "$m" = "droid_lkm_vendor" ] || [ "$m" = "droid_lkm_misc" ]; then
+            if [ "$m" = "droid_lkm_vendor" ] || [ "$m" = "droid_lkm_misc" ] || [ "$m" = "droid_lkm_ip6nat" ]; then
                 log "[$mode] skip optional $m.ko absent"
                 continue
             fi
@@ -175,8 +192,8 @@ install_with_conf() {
         log "[$mode] insmod $m (${ko##*/bin/}) params=[$params] rc=$rc${out:+ out=$out}"
         [ -n "$out" ] && printf '%s\n' "$out"
         if [ "$rc" -ne 0 ]; then
-            if [ "$m" = "droid_lkm_misc" ]; then
-                log "[$mode] droid_lkm_misc failed (rc=$rc), skipped"
+            if [ "$m" = "droid_lkm_misc" ] || [ "$m" = "droid_lkm_ip6nat" ]; then
+                log "[$mode] $m failed (rc=$rc), skipped"
                 continue
             fi
             return "$rc"

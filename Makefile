@@ -20,7 +20,7 @@ DEPS_OBJS_ALL := $(filter-out deps/HooKern/lib/hk_binder.o deps/HooKern/lib/hk_l
 #   oppo ddl history bounds
 VENDOR_VER := $(shell sed -n 's/.*UTS_RELEASE "\([0-9]*\.[0-9]*\).*/\1/p' \
 	$(KDIR)/include/generated/utsrelease.h 2>/dev/null)
-VENDOR_OPT := $(strip $(if $(filter 5.10 5.15 6.1 6.6 6.12 6.18,$(VENDOR_VER)),m,))
+VENDOR_OPT := $(strip $(if $(filter 5.10,$(VENDOR_VER)),m,))
 obj-$(VENDOR_OPT) += droid_lkm_vendor.o
 DLC_VENDOR_OBJS := src/compat/vendor/compat_main.o src/compat/vendor/ghost.o \
 	src/compat/vendor/ddl_hit.o src/compat/vendor/vendor_syms.o \
@@ -28,11 +28,8 @@ DLC_VENDOR_OBJS := src/compat/vendor/compat_main.o src/compat/vendor/ghost.o \
 	src/hook/ds_hook.o
 droid_lkm_vendor-y := $(DLC_VENDOR_OBJS) $(DEPS_OBJS_ALL)
 
-# third ko in the same Kbuild: container scoped kernel features stock GKI leaves
-# out (fake userns, xt_addrtype, and devtmpfs on 5.15+). 5.10 carries the
-# userns/xt build; devtmpfs is gated off there, and 6.18 devtmpfs VFS
-# signatures still need porting
-MISC_OPT := $(strip $(if $(filter 5.10 5.15 6.1 6.6 6.12,$(VENDOR_VER)),m,))
+# third ko: GKI 5.10 monolithic userns + xt_addrtype (validated on device)
+MISC_OPT := $(strip $(if $(filter 5.10,$(VENDOR_VER)),m,))
 obj-$(MISC_OPT) += droid_lkm_misc.o
 DLM_OBJS := src/misc/misc_main.o \
 	src/misc/misc_ksym.o \
@@ -44,7 +41,6 @@ DLM_OBJS := src/misc/misc_main.o \
 	src/hook/ds_hook.o \
 	src/misc/xt/xt_reg.o \
 	src/misc/xt/xt_addrtype.o \
-	$(if $(filter 5.10,$(VENDOR_VER)),,src/misc/devtmpfs/devtmpfs.o) \
 	src/misc/userns/userns_core.o \
 	src/misc/userns/userns_map.o \
 	src/misc/userns/userns_cred.o \
@@ -56,6 +52,14 @@ DLM_OBJS := src/misc/misc_main.o \
 	src/misc/userns/userns_lsm.o \
 	src/misc/userns/userns_hooks.o
 droid_lkm_misc-y := $(DLM_OBJS) $(DEPS_OBJS_ALL)
+
+# self-contained IPv6 nat table for GKI 5.10 (no dependency on droid_lkm_misc API)
+IP6NAT_OPT := $(strip $(if $(filter 5.10,$(VENDOR_VER)),m,))
+obj-$(IP6NAT_OPT) += droid_lkm_ip6nat.o
+droid_lkm_ip6nat-y := src/misc/ip6nat/ip6nat_mod.o \
+	src/misc/ip6nat/ip6table_nat.o \
+	src/compat/ds_compat.o src/compat/ds_layout_anchor.o src/hook/ds_hook.o \
+	$(DEPS_OBJS_ALL)
 
 # the locked unmap entry moved twice, pick the unit by what the target kernel
 # carries rather than by a version number
@@ -133,7 +137,7 @@ ccflags-y += -I$(src)/src/main/ipcns -I$(src)/src/main/ipcns/sysv
 ccflags-y += -I$(src)/src/main/ipcns/mqueue -I$(src)/src/main/ipcns/sysctl
 ccflags-y += -I$(src)/src/main/ipcns/compat
 ccflags-y += -I$(src)/src/misc -I$(src)/src/misc/xt -I$(src)/src/misc/userns
-ccflags-y += -I$(src)/src/misc/devtmpfs
+ccflags-y += -I$(src)/src/misc/ip6nat
 ccflags-y += $(addprefix -I$(src)/,$(DEPS_INCS_ALL))
 
 # devtmpfs is the one file that reaches into the target kernel's own tree, for
@@ -167,7 +171,7 @@ ccflags-y += -DCONFIG_KERNSC_PATCH -DCONFIG_KERNSC_DISCOVER
 
 .PHONY: all clean module
 all:
-	@mkdir -p $(sort $(dir $(addprefix $(ODIR)/,$(droid_lkm-y) $(droid_lkm_vendor-y) $(droid_lkm_misc-y))))
+	@mkdir -p $(sort $(dir $(addprefix $(ODIR)/,$(droid_lkm-y) $(droid_lkm_vendor-y) $(droid_lkm_misc-y) $(droid_lkm_ip6nat-y))))
 	# 6.18 kbuild derives src from srcroot, older kernels ignore it
 	make -C $(KDIR) M=$(ODIR) src=$(MDIR) srcroot=$(MDIR) modules
 clean:

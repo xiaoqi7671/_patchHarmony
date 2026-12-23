@@ -20,18 +20,12 @@ compatibility.
 | Kernel Version | Android Version | Target |
 | :--- | :--- | :--- |
 | **5.10** | Android 12 | `android12-5.10` |
-| **5.10** | Android 13 | `android13-5.10` |
-| **5.15** | Android 13 | `android13-5.15` |
-| **5.15** | Android 14 | `android14-5.15` |
-| **6.1** | Android 14 | `android14-6.1` |
-| **6.6** | Android 15 | `android15-6.6` |
-| **6.12** | Android 16 | `android16-6.12` |
-| **6.18** | Android 17 | `android17-6.18` |
 
-The optional `droid_lkm_misc.ko` is built for 5.10 through 6.12
-(`xt_addrtype`, and fake user namespaces for selected sandbox workloads;
-rootless containers are unsupported). `devtmpfs` is included on 5.15 through
-6.12 but not on 5.10.
+This fork is **Android 12 / GKI 5.10 only**. The validated monolithic
+`droid_lkm_misc.ko` keeps the 5.10 user namespace and `xt_addrtype` support
+(fake user namespaces for selected sandbox workloads; rootless containers are
+unsupported). `droid_lkm_ip6nat.ko` is a self-contained IPv6 ip6tables `nat`
+table module for 5.10, with no dependency on a misc host API.
 
 With `CONFIG_PID_NS=n`, the `main` backend retains published PID namespaces
 until reboot because the kernel can still hold uncounted references. The

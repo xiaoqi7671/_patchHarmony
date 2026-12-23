@@ -49,6 +49,7 @@ export function parseSavedConfig(text: string): SavedConfigMap {
     modules: (raw.modules || '').split(/\s+/).filter(Boolean),
     droid_lkm: raw.droid_lkm || '',
     droid_lkm_misc: raw.droid_lkm_misc || '',
+    droid_lkm_ip6nat: raw.droid_lkm_ip6nat || '',
     droid_lkm_vendor: raw.droid_lkm_vendor || '',
     raw
   };
@@ -243,12 +244,15 @@ export function parseStatusOutput(rawText: string): StatusSnapshot {
   const modLines = (sections.modules || []).map((s) => s.trim()).filter(Boolean);
   const loaded = modLines.some((l) => /^droid_lkm\s/.test(l));
   const miscLoaded = modLines.some((l) => /^droid_lkm_misc\s/.test(l));
+  const ip6natLoaded = modLines.some((l) => /^droid_lkm_ip6nat\s/.test(l));
   const vendorLoaded = modLines.some((l) => /^droid_lkm_vendor\s/.test(l));
   const hasMiscKo = kos.includes('droid_lkm_misc.ko');
+  const hasIp6natKo = kos.includes('droid_lkm_ip6nat.ko');
   const hasVendorKo = kos.includes('droid_lkm_vendor.ko');
   const defaultMods = ['droid_lkm'];
   if (hasMiscKo) defaultMods.push('droid_lkm_misc');
   if (hasVendorKo) defaultMods.push('droid_lkm_vendor');
+  if (hasIp6natKo) defaultMods.push('droid_lkm_ip6nat');
   const defaultConfig = `modules=${defaultMods.join(' ')}`;
   const rawConfig = (sections.config || []).join('\n').trim();
   const configText = /^modules=/m.test(rawConfig) ? rawConfig : defaultConfig;
@@ -272,8 +276,10 @@ export function parseStatusOutput(rawText: string): StatusSnapshot {
     kos,
     loaded,
     miscLoaded,
+    ip6natLoaded,
     vendorLoaded,
     hasMiscKo,
+    hasIp6natKo,
     hasVendorKo,
     savedConfigText: configText,
     activeMainParams: parseSysParams((sections.params_droid_lkm || []).join('\n')),

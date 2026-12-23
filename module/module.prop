@@ -1,6 +1,6 @@
 id=phdroid
 name=phDroid
-version=2.1.2
-versionCode=13
+version=3.0.0
+versionCode=14
 author=Dere3046 XiYueSauce
-description=patchHarmony wrapper
+description=GKI 5.10 container features (monolithic userns/xt + self-contained ip6nat)

@@ -203,6 +203,8 @@ export const I18N = {
     },
     miscModLabel: '扩展兼容模块',
     miscModDesc: '用户命名空间与 xt_addrtype 扩展',
+    ip6natModLabel: 'IPv6 NAT 模块',
+    ip6natModDesc: '独立 IPv6 ip6tables nat 表，用于容器 IPv6 NAT',
     vendorModLabel: '厂商兼容模块',
     vendorModDesc: '任务查找回退与边界修复',
     commonParamsTitle: '常用参数',
@@ -267,6 +269,7 @@ export const I18N = {
       mqueue: 'POSIX 消息队列',
       procNspid: '进程视图与状态',
       misc: '扩展兼容',
+      ip6nat: 'IPv6 NAT',
       vendor: '厂商兼容'
     },
     badges: {
@@ -382,6 +385,8 @@ export const I18N = {
     },
     miscModLabel: 'droid_lkm_misc',
     miscModDesc: 'User namespace and xt_addrtype extensions',
+    ip6natModLabel: 'IPv6 NAT module',
+    ip6natModDesc: 'Self-contained IPv6 ip6tables nat table for container IPv6 NAT',
     vendorModLabel: 'droid_lkm_vendor',
     vendorModDesc: 'Vendor task lookup and bounds fix',
     commonParamsTitle: 'Common parameters',
@@ -446,6 +451,7 @@ export const I18N = {
       mqueue: 'POSIX mqueue',
       procNspid: 'Proc NS & NSpid',
       misc: 'Misc compat',
+      ip6nat: 'IPv6 NAT',
       vendor: 'Vendor compat'
     },
     badges: {

@@ -117,6 +117,7 @@ export function App() {
   const [selectedKmi, setSelectedKmi] = useState('');
   const [modMainEnabled, setModMainEnabled] = useState(true);
   const [modMiscEnabled, setModMiscEnabled] = useState(true);
+  const [modIp6natEnabled, setModIp6natEnabled] = useState(true);
   const [modVendorEnabled, setModVendorEnabled] = useState(true);
   const [formMain, setFormMain] = useState<Record<string, string>>(() =>
     defaultStore(PARAMS_SCHEMA.common.concat(PARAMS_SCHEMA.diag))
@@ -177,7 +178,7 @@ export function App() {
       const nextExtras: ExtraParam[] = [];
 
       const parseTokens = (
-        mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor',
+        mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor' | 'droid_lkm_ip6nat',
         line: string,
         known: Set<string>,
         target: Record<string, string>
@@ -201,6 +202,7 @@ export function App() {
       parseTokens('droid_lkm', parsed.droid_lkm, mainKnown, mainDefs);
       parseTokens('droid_lkm_misc', parsed.droid_lkm_misc, new Set<string>(), {});
       parseTokens('droid_lkm_vendor', parsed.droid_lkm_vendor, vendorKnown, vendorDefs);
+      parseTokens('droid_lkm_ip6nat', parsed.droid_lkm_ip6nat, new Set<string>(), {});
 
       const hasMultiKmi = snap.kmis.length > 1;
       const nextKmi = hasMultiKmi
@@ -217,6 +219,9 @@ export function App() {
       );
       setModVendorEnabled(
         snap.hasVendorKo && (hasMods ? parsed.modules.includes('droid_lkm_vendor') : true)
+      );
+      setModIp6natEnabled(
+        snap.hasIp6natKo && (hasMods ? parsed.modules.includes('droid_lkm_ip6nat') : true)
       );
       setFormMain(harmonizeMainParams(mainDefs, backends));
       setFormVendor(vendorDefs);
@@ -259,8 +264,9 @@ export function App() {
     if (modMainEnabled) mods.push('droid_lkm');
     if (snapshot?.hasMiscKo && modMiscEnabled) mods.push('droid_lkm_misc');
     if (snapshot?.hasVendorKo && modVendorEnabled) mods.push('droid_lkm_vendor');
+    if (snapshot?.hasIp6natKo && modIp6natEnabled) mods.push('droid_lkm_ip6nat');
 
-    const extraFor = (mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor') =>
+    const extraFor = (mod: 'droid_lkm' | 'droid_lkm_misc' | 'droid_lkm_vendor' | 'droid_lkm_ip6nat') =>
       extraParams
         .filter((p) => p.mod === mod)
         .map((p) => ({ k: p.key.trim().replace(/\s+/g, ''), v: p.val.trim() }))
@@ -277,6 +283,7 @@ export function App() {
     const miscArgs = extraFor('droid_lkm_misc');
     const vendorArgs = serializeGroup(formVendor, PARAMS_SCHEMA.vendor);
     const fullVendor = [vendorArgs, extraFor('droid_lkm_vendor')].filter(Boolean).join(' ');
+    const ip6natArgs = extraFor('droid_lkm_ip6nat');
 
     const lines: string[] = [];
     if (snapshot && snapshot.kmis.length > 1 && selectedKmi) {
@@ -286,12 +293,14 @@ export function App() {
     if (fullMain) lines.push(`droid_lkm=${fullMain}`);
     if (miscArgs) lines.push(`droid_lkm_misc=${miscArgs}`);
     if (fullVendor) lines.push(`droid_lkm_vendor=${fullVendor}`);
+    if (ip6natArgs) lines.push(`droid_lkm_ip6nat=${ip6natArgs}`);
     return lines.join('\n');
   }, [
     snapshot,
     selectedKmi,
     modMainEnabled,
     modMiscEnabled,
+    modIp6natEnabled,
     modVendorEnabled,
     formMain,
     formVendor,
@@ -423,6 +432,7 @@ export function App() {
     setModMainEnabled(true);
     setModMiscEnabled(Boolean(snapshot?.hasMiscKo));
     setModVendorEnabled(Boolean(snapshot?.hasVendorKo));
+    setModIp6natEnabled(Boolean(snapshot?.hasIp6natKo));
     setFormMain(effectiveMainDefaults(activeBackends));
     setFormVendor(defaultStore(PARAMS_SCHEMA.vendor));
     setExtraParams([]);
@@ -576,6 +586,7 @@ export function App() {
               effectiveMainDefs={effectiveMainDefs}
               modMainEnabled={modMainEnabled}
               modMiscEnabled={modMiscEnabled}
+              modIp6natEnabled={modIp6natEnabled}
               modVendorEnabled={modVendorEnabled}
               formMain={formMain}
               formVendor={formVendor}
@@ -585,6 +596,7 @@ export function App() {
               onSelectKmi={setSelectedKmi}
               onToggleModMain={setModMainEnabled}
               onToggleModMisc={setModMiscEnabled}
+              onToggleModIp6nat={setModIp6natEnabled}
               onToggleModVendor={setModVendorEnabled}
               onChangeMain={handleChangeMain}
               onChangeVendor={(k, v) => setFormVendor((prev) => ({ ...prev, [k]: v }))}

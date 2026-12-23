@@ -89,8 +89,8 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
   if (key === 'full') {
     return {
       meta: {
-        release: '6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k',
-        kmi: 'android16-6.12',
+        release: '5.10.236-android12-9-00003-gfb24cf99ad97-ab14313284',
+        kmi: 'android12-5.10',
         pidBackends: baseBackends,
         moddir: '/data/adb/modules/phdroid',
         data: '/data/adb/phdroid',
@@ -99,14 +99,16 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
         insmodMark: false,
         mqueueFs: true
       },
-      kmis: ['android16-6.12'],
-      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko'],
+      kmis: ['android12-5.10'],
+      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko', 'droid_lkm_ip6nat.ko'],
       loaded: true,
       miscLoaded: true,
       vendorLoaded: true,
+      ip6natLoaded: true,
       hasMiscKo: true,
       hasVendorKo: true,
-      savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor',
+      hasIp6natKo: true,
+      savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor droid_lkm_ip6nat',
       activeMainParams: { route: '0', gate: '0', mqueue: '1', nspid: '1', pid_impl: baseImpl },
       activeMiscParams: { userns: '1', xt: '1' },
       activeVendorParams: { ghost: '1', ghost_match: 'oplus_' },
@@ -116,8 +118,8 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
   if (key === 'degraded') {
     return {
       meta: {
-        release: '6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k',
-        kmi: 'android16-6.12',
+        release: '5.10.236-android12-9-00003-gfb24cf99ad97-ab14313284',
+        kmi: 'android12-5.10',
         pidBackends: baseBackends,
         moddir: '/data/adb/modules/phdroid',
         data: '/data/adb/phdroid',
@@ -126,15 +128,17 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
         insmodMark: false,
         mqueueFs: false
       },
-      kmis: ['android16-6.12'],
-      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko'],
+      kmis: ['android12-5.10'],
+      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko', 'droid_lkm_ip6nat.ko'],
       loaded: true,
       miscLoaded: true,
       vendorLoaded: true,
+      ip6natLoaded: true,
       hasMiscKo: true,
       hasVendorKo: true,
+      hasIp6natKo: true,
       savedConfigText:
-        'modules=droid_lkm droid_lkm_misc droid_lkm_vendor\ndroid_lkm=route=2 gate=1 nspid_append=1 degrade=1 verbose=1',
+        'modules=droid_lkm droid_lkm_misc droid_lkm_vendor droid_lkm_ip6nat\ndroid_lkm=route=2 gate=1 nspid_append=1 degrade=1 verbose=1',
       activeMainParams: {
         route: '2',
         gate: '1',
@@ -199,8 +203,10 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
       loaded: true,
       miscLoaded: false,
       vendorLoaded: false,
+      ip6natLoaded: false,
       hasMiscKo: false,
       hasVendorKo: false,
+      hasIp6natKo: false,
       savedConfigText: 'modules=droid_lkm\ndroid_lkm=degrade=1',
       activeMainParams: { degrade: '1', pid_impl: baseImpl },
       activeMiscParams: {},
@@ -249,8 +255,10 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
       loaded: false,
       miscLoaded: false,
       vendorLoaded: false,
+      ip6natLoaded: false,
       hasMiscKo: false,
       hasVendorKo: false,
+      hasIp6natKo: false,
       savedConfigText: 'modules=droid_lkm',
       activeMainParams: {},
       activeMiscParams: {},
@@ -261,8 +269,8 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
   if (key === 'unloaded') {
     return {
       meta: {
-        release: '6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k',
-        kmi: 'android16-6.12',
+        release: '5.10.236-android12-9-00003-gfb24cf99ad97-ab14313284',
+        kmi: 'android12-5.10',
         pidBackends: baseBackends,
         moddir: '/data/adb/modules/phdroid',
         data: '/data/adb/phdroid',
@@ -271,14 +279,16 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
         insmodMark: false,
         mqueueFs: false
       },
-      kmis: ['android16-6.12'],
-      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko'],
+      kmis: ['android12-5.10'],
+      kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko', 'droid_lkm_ip6nat.ko'],
       loaded: false,
       miscLoaded: false,
       vendorLoaded: false,
+      ip6natLoaded: false,
       hasMiscKo: true,
       hasVendorKo: true,
-      savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor',
+      hasIp6natKo: true,
+      savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor droid_lkm_ip6nat',
       activeMainParams: {},
       activeMiscParams: {},
       activeVendorParams: {},
@@ -287,8 +297,8 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
   }
   return {
     meta: {
-      release: '6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k',
-      kmi: 'android16-6.12',
+      release: '5.10.236-android12-9-00003-gfb24cf99ad97-ab14313284',
+      kmi: 'android12-5.10',
       pidBackends: baseBackends,
       moddir: '/data/adb/modules/phdroid',
       data: '/data/adb/phdroid',
@@ -297,14 +307,16 @@ function makeScenarioSnapshot(key: ScenarioKey, flavor: ResolvedFlavor): StatusS
       insmodMark: false,
       mqueueFs: false
     },
-    kmis: ['android16-6.12'],
-    kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko'],
+    kmis: ['android12-5.10'],
+    kos: ['droid_lkm.ko', 'droid_lkm_misc.ko', 'droid_lkm_vendor.ko', 'droid_lkm_ip6nat.ko'],
     loaded: false,
     miscLoaded: false,
     vendorLoaded: false,
+    ip6natLoaded: false,
     hasMiscKo: true,
     hasVendorKo: true,
-    savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor',
+    hasIp6natKo: true,
+    savedConfigText: 'modules=droid_lkm droid_lkm_misc droid_lkm_vendor droid_lkm_ip6nat',
     activeMainParams: {},
     activeMiscParams: {},
     activeVendorParams: {},
@@ -337,7 +349,7 @@ class MockBackend {
   ];
   private dmesgLogs: string[] = [
     '[   12.401120] [I] [droid_lkm] params: verbose=0 skip_sysvipc=0 no_fake_ns=0',
-    '[   12.415802] [I] [droid_lkm] caps: kernel=6.12.38 idmap=1 vm_flags=1 ns_count=1 ctl_table=0',
+    '[   12.415802] [I] [droid_lkm] caps: kernel=5.10.236 idmap=1 vm_flags=1 ns_count=1 ctl_table=0',
     '[   12.415810] [I] [droid_lkm] features: ipcns=module mqueue=module sysvipc=module compat32=kernel',
     '[   12.420014] [I] [droid_lkm/hook] policy: route=0 degrade=0',
     '[   12.423901] [I] [droid_lkm] pidns ready (reaper=412)',
@@ -408,6 +420,7 @@ class MockBackend {
     snap.loaded = conf.modules.includes('droid_lkm');
     snap.miscLoaded = snap.hasMiscKo && conf.modules.includes('droid_lkm_misc');
     snap.vendorLoaded = snap.hasVendorKo && conf.modules.includes('droid_lkm_vendor');
+    snap.ip6natLoaded = snap.hasIp6natKo && conf.modules.includes('droid_lkm_ip6nat');
     snap.activeMainParams = parsedMain;
     snap.activeMiscParams = snap.miscLoaded ? kvToObj(conf.droid_lkm_misc, { userns: '1', xt: '1' }) : {};
     snap.activeVendorParams = kvToObj(conf.droid_lkm_vendor, defVendor);
@@ -426,6 +439,11 @@ class MockBackend {
     if (snap.vendorLoaded) {
       this.moduleLogs.push(
         `11-21 00:49:20 [manual] insmod droid_lkm_vendor params=[${conf.droid_lkm_vendor}] rc=0`
+      );
+    }
+    if (snap.ip6natLoaded) {
+      this.moduleLogs.push(
+        `11-21 00:49:20 [manual] insmod droid_lkm_ip6nat params=[${conf.droid_lkm_ip6nat || ''}] rc=0`
       );
     }
   }

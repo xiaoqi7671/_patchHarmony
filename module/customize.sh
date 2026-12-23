@@ -72,15 +72,16 @@ unpacked_kmis() {
 
 detect_modules() {
     local dir=$1
-    local mods=""
-    local f name
+    local mods="" m f name
 
-    [ -f "$dir/droid_lkm.ko" ] && mods="droid_lkm"
+    for m in droid_lkm droid_lkm_vendor droid_lkm_misc droid_lkm_ip6nat; do
+        [ -f "$dir/$m.ko" ] && mods="${mods:+$mods }$m"
+    done
     for f in "$dir"/*.ko; do
         [ -f "$f" ] || continue
         name=${f##*/}
         name=${name%.ko}
-        [ "$name" = "droid_lkm" ] && continue
+        case " $mods " in *" $name "*) continue ;; esac
         mods="${mods:+$mods }$name"
     done
     printf '%s\n' "$mods"
@@ -101,6 +102,27 @@ normalize_pid_impl() {
 }
 
 # @@PHDROID_CUSTOMIZE_VARIANTS@@
+
+normalize_510_modules() {
+    local f=$1 line out m
+    [ -f "$f" ] || return 0
+    line=$(sed -n 's/^modules=//p' "$f" | tail -n1)
+    [ -n "$line" ] || return 0
+    out=""
+    for m in $line; do
+        case "$m" in
+            droid_lkm_userns|droid_lkm_xt|droid_lkm_devtmpfs) continue ;;
+        esac
+        case " $out " in
+            *" $m "*) ;;
+            *) out="${out:+$out }$m" ;;
+        esac
+    done
+    case " $out " in *" droid_lkm_misc "*) ;; *) out="${out:+$out }droid_lkm_misc" ;; esac
+    case " $out " in *" droid_lkm_ip6nat "*) ;; *) out="${out:+$out }droid_lkm_ip6nat" ;; esac
+    awk -v repl="modules=$out" 'BEGIN{done=0} /^modules=/{if(!done){print repl; done=1} else print; next} {print}' \
+        "$f" > "$f.tmp" && mv -f "$f.tmp" "$f" && chmod 0644 "$f"
+}
 
 ensure_optional_module() {
     local f=$1 mod=$2 dir=$3
@@ -148,7 +170,9 @@ seed_data() {
         chmod 0644 "$DATA/config.conf"
     fi
     seed_variant_fixup "$DATA/config.conf"
+    normalize_510_modules "$DATA/config.conf"
     ensure_optional_module "$DATA/config.conf" droid_lkm_misc "$MODPATH/bin/$first_kmi"
+    ensure_optional_module "$DATA/config.conf" droid_lkm_ip6nat "$MODPATH/bin/$first_kmi"
     rm -f "$DATA/blocked" "$DATA/insmod"
 }
 

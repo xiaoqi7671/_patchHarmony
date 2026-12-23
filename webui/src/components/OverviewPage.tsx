@@ -93,6 +93,9 @@ export function OverviewPage({
   if (snapshot.miscLoaded) {
     loadedMods.push({ mod: 'droid_lkm_misc' });
   }
+  if (snapshot.ip6natLoaded) {
+    loadedMods.push({ mod: 'droid_lkm_ip6nat' });
+  }
   if (snapshot.vendorLoaded) {
     loadedMods.push({ mod: 'droid_lkm_vendor' });
   }
@@ -264,6 +267,17 @@ export function OverviewPage({
               ? '未加载'
               : 'not loaded',
           badge: snapshot.miscLoaded
+            ? { text: dict.badges.loaded, cls: 'chip-ok' }
+            : { text: dict.badges.unloaded, cls: 'chip-muted' }
+        },
+        {
+          title: dict.subsystems.ip6nat,
+          sub: snapshot.ip6natLoaded
+            ? 'ip6table_nat'
+            : zh
+              ? '未加载'
+              : 'not loaded',
+          badge: snapshot.ip6natLoaded
             ? { text: dict.badges.loaded, cls: 'chip-ok' }
             : { text: dict.badges.unloaded, cls: 'chip-muted' }
         },

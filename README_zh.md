@@ -18,17 +18,11 @@
 | 内核版本 | Android 版本 | 目标 |
 | :--- | :--- | :--- |
 | **5.10** | Android 12 | `android12-5.10` |
-| **5.10** | Android 13 | `android13-5.10` |
-| **5.15** | Android 13 | `android13-5.15` |
-| **5.15** | Android 14 | `android14-5.15` |
-| **6.1** | Android 14 | `android14-6.1` |
-| **6.6** | Android 15 | `android15-6.6` |
-| **6.12** | Android 16 | `android16-6.12` |
-| **6.18** | Android 17 | `android17-6.18` |
 
-仅 5.10 至 6.12 构建可选模块 `droid_lkm_misc.ko`（提供 `xt_addrtype` 及面向部分
-沙盒场景的模拟用户命名空间，**不支持 Rootless 容器**）。5.15 至 6.12 额外包含
-`devtmpfs`；5.10 不包含 `devtmpfs`。
+本 fork **仅支持 Android 12 / GKI 5.10**。`droid_lkm_misc.ko` 保留已验证可用的
+5.10 单体实现（内置 user namespace 与 `xt_addrtype`，面向部分沙盒场景的模拟用户
+命名空间，**不支持 Rootless 容器**）。`droid_lkm_ip6nat.ko` 是面向 5.10 的自包含
+IPv6 ip6tables `nat` 表模块，不依赖 misc 宿主 API。
 
 在 `CONFIG_PID_NS=n` 的内核上，内核仍可能持有未计数的引用，因此 `main` 后端将已发布的
 PID 命名空间保留到重启。每次启动全局累计上限为 4096 个，达到上限后新建返回 `ENOSPC`。
