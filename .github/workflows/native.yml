@@ -35,6 +35,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify built modules
+        run: |
+          set -eu
+          for ko in droid_lkm droid_lkm_vendor droid_lkm_misc droid_lkm_ip6nat; do
+            test -f "out/${{ matrix.kmi }}/${ko}.ko"
+            file "out/${{ matrix.kmi }}/${ko}.ko" | grep -Fq ELF
+          done
+          ls -lh out/${{ matrix.kmi }}/droid_lkm*.ko
+
       - uses: actions/upload-artifact@v4
         with:
           name: droid_lkm-native-${{ matrix.kmi }}
